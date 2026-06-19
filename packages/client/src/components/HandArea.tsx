@@ -1,0 +1,117 @@
+// ---------------------------------------------------------------------------
+// HandArea: Player's hand display with overlapping card fan + deal animation
+// ---------------------------------------------------------------------------
+
+import { useRef, useEffect, useState } from 'react';
+import type { Card as CardType } from '@ddz/shared';
+import Card from './Card';
+import { useGameStore } from '../store/game-store';
+
+interface HandAreaProps {
+  cards: CardType[];
+}
+
+export default function HandArea({ cards }: HandAreaProps) {
+  const selectedCardIds = useGameStore((s) => s.selectedCardIds);
+  const toggleCardSelection = useGameStore((s) => s.toggleCardSelection);
+
+  const hasDealtRef = useRef(false);
+  const [dealPhase, setDealPhase] = useState<'none' | 'dealing' | 'done'>('none');
+  const [revealedCount, setRevealedCount] = useState(0);
+
+  useEffect(() => {
+    // Only trigger deal animation ONCE: when going from 0 cards to a full hand
+    if (cards.length >= 17 && !hasDealtRef.current) {
+      hasDealtRef.current = true;
+      setDealPhase('dealing');
+      setRevealedCount(0);
+      let count = 0;
+      const interval = setInterval(() => {
+        count++;
+        setRevealedCount(count);
+        if (count >= cards.length) {
+          clearInterval(interval);
+          setTimeout(() => setDealPhase('done'), 200);
+        }
+      }, 50);
+      return () => clearInterval(interval);
+    }
+  }, [cards.length]);
+
+  // Reset the deal flag when hand is cleared (new round)
+  useEffect(() => {
+    if (cards.length === 0) {
+      hasDealtRef.current = false;
+      setDealPhase('none');
+      setRevealedCount(0);
+    }
+  }, [cards.length]);
+
+  // Fan layout
+  const cardWidth = 76;
+  const maxRowWidth = Math.min(window.innerWidth - 64, 1000);
+  const step =
+    cards.length > 1
+      ? Math.max(28, Math.min(cardWidth * 0.7, (maxRowWidth - cardWidth) / (cards.length - 1)))
+      : 0;
+  const totalWidth = cardWidth + step * Math.max(0, cards.length - 1);
+
+  const isDealing = dealPhase === 'dealing';
+
+  return (
+    <div
+      style={{
+        display: 'flex',
+        justifyContent: 'center',
+        alignItems: 'flex-end',
+        width: '100%',
+        padding: '0 16px',
+        position: 'relative',
+        zIndex: 'var(--z-cards)',
+      }}
+    >
+      <div
+        style={{
+          display: 'flex',
+          position: 'relative',
+          width: totalWidth,
+          height: 134,
+        }}
+      >
+        {cards.map((card, index) => {
+          const hidden = isDealing && index >= revealedCount;
+          const justDealt = isDealing && index < revealedCount;
+          return (
+            <div
+              key={card.id}
+              className={justDealt ? 'card-deal-in' : ''}
+              style={{
+                position: 'absolute',
+                left: index * step,
+                bottom: 0,
+                zIndex: index,
+                transition: isDealing ? 'none' : 'left 150ms ease, transform 150ms ease',
+                opacity: hidden ? 0 : 1,
+                animationDelay: justDealt ? `${index * 30}ms` : undefined,
+              }}
+            >
+              <Card
+                card={card}
+                selected={!isDealing && selectedCardIds.has(card.id)}
+                onClick={isDealing ? undefined : () => toggleCardSelection(card.id)}
+              />
+            </div>
+          );
+        })}
+      </div>
+      <style>{`
+        @keyframes deal-card-in {
+          0% { transform: translateY(80px) scale(0.6); opacity: 0; }
+          70% { transform: translateY(-4px) scale(1.02); opacity: 1; }
+          100% { transform: translateY(0) scale(1); opacity: 1; }
+        }
+        .card-deal-in { animation: deal-card-in 0.25s ease-out both; }
+      `}</style>
+    </div>
+  );
+}
