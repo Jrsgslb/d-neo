@@ -2,6 +2,7 @@
 // PlayedCards: Center play area showing last played cards per player
 // ---------------------------------------------------------------------------
 
+import type { CSSProperties } from 'react';
 import type { PlayRecord } from '../store/game-store';
 import { getHandTypeName } from '../lib/card-render';
 import { HandType } from '@ddz/shared';
@@ -12,38 +13,55 @@ interface PlayedCardsProps {
   myPlayerIndex: number;
 }
 
+// Each player's play pile sits in front of that player rather than stacked in
+// the center. Keyed by offset relative to the viewer:
+//   0 = me (bottom), 1 = left opponent, 2 = right opponent
+const PILE_SLOT_STYLE: Record<number, CSSProperties> = {
+  0: { bottom: 210, left: '50%', transform: 'translateX(-50%)' },
+  1: { top: '34%', left: '15%' },
+  2: { top: '34%', right: '15%' },
+};
+
 export default function PlayedCards({ records, myPlayerIndex }: PlayedCardsProps) {
-  if (records.length === 0) {
+  if (records.length === 0 || myPlayerIndex < 0) {
     return null;
   }
 
   return (
     <div
       style={{
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        gap: 'var(--spacing-md)',
-        minHeight: 120,
+        position: 'fixed',
+        inset: 0,
+        pointerEvents: 'none',
+        zIndex: 'var(--z-ui)',
       }}
     >
-      {records.map((record) => (
-        <PlayedCardRow
-          key={record.playerIndex}
-          record={record}
-          isMe={record.playerIndex === myPlayerIndex}
-        />
-      ))}
+      {records.map((record) => {
+        // Place each pile in front of its player relative to the viewer.
+        const offset = (((record.playerIndex - myPlayerIndex) % 3) + 3) % 3;
+        return (
+          <div
+            key={record.playerIndex}
+            style={{
+              position: 'absolute',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              ...PILE_SLOT_STYLE[offset],
+            }}
+          >
+            <PlayedCardRow record={record} />
+          </div>
+        );
+      })}
     </div>
   );
 }
 
 function PlayedCardRow({
   record,
-  isMe,
 }: {
   record: PlayRecord;
-  isMe: boolean;
 }) {
   if (record.isPassed) {
     return (

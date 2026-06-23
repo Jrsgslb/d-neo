@@ -5,7 +5,7 @@
 import { useEffect, useCallback, useRef, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { GamePhase, HandType } from '@ddz/shared';
-import type { Card as CardType, GameState } from '@ddz/shared';
+import type { Card as CardType, GameState, EmoteType } from '@ddz/shared';
 import { getWebSocket } from '../lib/ws-client';
 import type { ExtendedServerMessage } from '../lib/ws-client';
 import { useGameStore } from '../store/game-store';
@@ -280,7 +280,7 @@ export default function Game() {
     ws.send({ type: 'chat', message });
   }, []);
 
-  const handleEmote = useCallback((emoteType: string, targetPlayerIndex: number) => {
+  const handleEmote = useCallback((emoteType: EmoteType, targetPlayerIndex: number) => {
     ws.send({ type: 'emote', emoteType, targetPlayerIndex });
   }, []);
 
@@ -352,9 +352,6 @@ export default function Game() {
         >
           倍数 x{multiplier}
         </div>
-
-        {/* Played cards */}
-        <PlayedCards records={lastPlayRecords} myPlayerIndex={myPlayerIndex} />
 
         {/* Timer for current turn */}
         {isMyTurn && <Timer seconds={turnTimer} />}
@@ -435,6 +432,11 @@ export default function Game() {
         }
         overlay={overlay}
       />
+
+      {/* Played cards — shown in front of each player, not stacked in center */}
+      {phase === GamePhase.PLAYING && (
+        <PlayedCards records={lastPlayRecords} myPlayerIndex={myPlayerIndex} />
+      )}
 
       {/* VFX effects */}
       <VFX effects={vfxEffects} />
