@@ -15,33 +15,41 @@ export default function HandArea({ cards }: HandAreaProps) {
   const selectedCardIds = useGameStore((s) => s.selectedCardIds);
   const toggleCardSelection = useGameStore((s) => s.toggleCardSelection);
 
-  const hasDealtRef = useRef(false);
+  const dealtDoneRef = useRef(false);
   const [dealPhase, setDealPhase] = useState<'none' | 'dealing' | 'done'>('none');
   const [revealedCount, setRevealedCount] = useState(0);
 
   useEffect(() => {
-    // Only trigger deal animation ONCE: when going from 0 cards to a full hand
-    if (cards.length >= 17 && !hasDealtRef.current) {
-      hasDealtRef.current = true;
-      setDealPhase('dealing');
-      setRevealedCount(0);
-      let count = 0;
-      const interval = setInterval(() => {
-        count++;
-        setRevealedCount(count);
-        if (count >= cards.length) {
-          clearInterval(interval);
-          setTimeout(() => setDealPhase('done'), 200);
-        }
-      }, 50);
-      return () => clearInterval(interval);
-    }
+    // Play the one-time deal-in animation when the hand first fills up.
+    // Guard on COMPLETION (not start): React StrictMode double-invokes effects
+    // in dev (setup -> cleanup -> setup). A "started" guard would let the cleanup
+    // clear the reveal interval while blocking the second setup from re-arming it,
+    // leaving every card stuck at opacity 0. Guarding on done lets setup #2 restart.
+    if (cards.length < 17 || dealtDoneRef.current) return;
+
+    setDealPhase('dealing');
+    setRevealedCount(0);
+    let count = 0;
+    let doneTimer: ReturnType<typeof setTimeout> | undefined;
+    const interval = setInterval(() => {
+      count++;
+      setRevealedCount(count);
+      if (count >= cards.length) {
+        clearInterval(interval);
+        dealtDoneRef.current = true;
+        doneTimer = setTimeout(() => setDealPhase('done'), 200);
+      }
+    }, 50);
+    return () => {
+      clearInterval(interval);
+      if (doneTimer) clearTimeout(doneTimer);
+    };
   }, [cards.length]);
 
   // Reset the deal flag when hand is cleared (new round)
   useEffect(() => {
     if (cards.length === 0) {
-      hasDealtRef.current = false;
+      dealtDoneRef.current = false;
       setDealPhase('none');
       setRevealedCount(0);
     }
