@@ -73,7 +73,7 @@ export default function Card({
         boxShadow: selected
           ? '0 -2px 14px var(--color-card-selected), 0 6px 14px var(--color-card-shadow)'
           : '0 2px 6px var(--color-card-shadow)',
-        cursor: onClick ? 'pointer' : 'default',
+        cursor: onClick ? 'pointer' : 'inherit',
         transform: selected ? 'translateY(-22px)' : 'translateY(0)',
         transition: 'transform 150ms ease, box-shadow 150ms ease, border 150ms ease',
         animation: selected ? 'card-bounce 150ms ease' : undefined,
