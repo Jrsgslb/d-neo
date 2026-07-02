@@ -52,6 +52,13 @@ function initSchema(): void {
     );
 
     CREATE INDEX IF NOT EXISTS idx_sign_log_user_date ON sign_log(user_id, sign_date);
+
+    CREATE TABLE IF NOT EXISTS game_config (
+      key           TEXT PRIMARY KEY,
+      value         TEXT NOT NULL,
+      updated_at    TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_by    INTEGER
+    );
   `);
 }
 

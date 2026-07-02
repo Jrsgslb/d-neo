@@ -2,6 +2,7 @@
 
 export * from './types';
 export * from './constants';
+export * from './config-types';
 export * from './card';
 export * from './deck';
 export * from './hand';

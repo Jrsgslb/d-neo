@@ -481,3 +481,8 @@ const playerToUserId = new Map<string, number>();
 export function getPlayerUserId(playerId: string): number | null {
   return playerToUserId.get(playerId) ?? null;
 }
+
+/** 当前在线（已建立 WS 连接）的玩家数 */
+export function getOnlineCount(): number {
+  return playerToWs.size;
+}

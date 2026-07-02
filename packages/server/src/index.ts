@@ -9,6 +9,7 @@ import { createWSServer } from './ws-server';
 import { createAdminRouter } from './admin';
 import { createAuthRouter } from './auth';
 import { createSignRouter } from './sign';
+import { createPublicConfigRouter } from './config';
 import { closeDb } from './db';
 import { startRoomCleanup, stopRoomCleanup, clearAllTimers } from './room-manager';
 
@@ -39,6 +40,7 @@ app.get('/api/health', (_req, res) => {
 app.use('/api/admin', createAdminRouter());
 app.use('/api/auth', createAuthRouter());
 app.use('/api/sign', createSignRouter());
+app.use('/api/config', createPublicConfigRouter());
 
 // ---------------------------------------------------------------------------
 // HTTP + WebSocket server
