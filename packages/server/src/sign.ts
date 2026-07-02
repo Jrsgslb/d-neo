@@ -1,7 +1,24 @@
 import { Router } from 'express';
+import type { GameConfig } from '@ddz/shared';
 import { verifyToken } from './auth';
 import { userToProfile } from './auth';
 import { getDb, getUserById, addExp } from './db';
+import { getConfig } from './config';
+
+/**
+ * 按连签天数计算当日签到积分：命中的最高梯度生效，未命中任何梯度用基础值。
+ * （梯度在配置校验时已保证 days 严格递增）
+ */
+export function calcSignCoins(
+  streak: number,
+  config: Pick<GameConfig, 'signBaseCoins' | 'signStreakTiers'>,
+): number {
+  let coins = config.signBaseCoins;
+  for (const tier of config.signStreakTiers) {
+    if (streak >= tier.days) coins = tier.coins;
+  }
+  return coins;
+}
 
 export function createSignRouter(): Router {
   const router = Router();
@@ -34,10 +51,8 @@ export function createSignRouter(): Router {
     const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
     const newStreak = user.last_sign_date === yesterday ? user.sign_streak + 1 : 1;
 
-    let baseCoins = 10;
-    if (newStreak >= 30) baseCoins = 20;
-    else if (newStreak >= 7) baseCoins = 15;
-    else if (newStreak >= 3) baseCoins = 12;
+    const config = getConfig();
+    const baseCoins = calcSignCoins(newStreak, config);
 
     d.prepare(`
       UPDATE users SET coins = coins + ?, sign_streak = ?, last_sign_date = ?, updated_at = datetime('now')
@@ -46,7 +61,7 @@ export function createSignRouter(): Router {
 
     d.prepare('INSERT INTO sign_log (user_id, sign_date, coins_earned) VALUES (?, ?, ?)').run(user.id, today, baseCoins);
 
-    addExp(user.id, 5);
+    addExp(user.id, config.signExpReward);
 
     const updated = getUserById(user.id)!;
     res.json({
