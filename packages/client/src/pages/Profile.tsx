@@ -12,11 +12,49 @@ const GENDER_OPTIONS = [
 export default function Profile() {
   const navigate = useNavigate();
   const user = useUserStore((s) => s.user);
+  const token = useUserStore((s) => s.token);
   const logout = useUserStore((s) => s.logout);
   const updateProfile = useUserStore((s) => s.updateProfile);
+  const setUser = useUserStore((s) => s.setUser);
 
   const [editingName, setEditingName] = useState(false);
   const [nameInput, setNameInput] = useState(user?.name || '');
+  const [inviteInput, setInviteInput] = useState('');
+  const [inviteMsg, setInviteMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [redeeming, setRedeeming] = useState(false);
+
+  const handleRedeem = useCallback(async () => {
+    const code = inviteInput.trim().toUpperCase();
+    if (!code || !token || redeeming) return;
+    setRedeeming(true);
+    setInviteMsg(null);
+    try {
+      const res = await fetch('/api/invite/redeem', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ code }),
+      });
+      const body = await res.json() as {
+        success: boolean;
+        error?: string;
+        data?: { coinsEarned: number; expEarned: number; profile: Parameters<typeof setUser>[0] };
+      };
+      if (body.success && body.data) {
+        setUser(body.data.profile);
+        const parts: string[] = [];
+        if (body.data.coinsEarned > 0) parts.push(`+${body.data.coinsEarned} 积分`);
+        if (body.data.expEarned > 0) parts.push(`+${body.data.expEarned} 经验`);
+        setInviteMsg({ ok: true, text: `兑换成功 ${parts.join(' ')}`.trim() });
+        setInviteInput('');
+      } else {
+        setInviteMsg({ ok: false, text: body.error || '兑换失败' });
+      }
+    } catch {
+      setInviteMsg({ ok: false, text: '网络错误，请稍后再试' });
+    } finally {
+      setRedeeming(false);
+    }
+  }, [inviteInput, token, redeeming, setUser]);
 
   const handleSaveName = useCallback(async () => {
     if (nameInput.trim()) {
@@ -117,6 +155,34 @@ export default function Profile() {
           <StatBox label="总局数" value={user.gamesPlayed.toString()} color="var(--color-text-light)" />
           <StatBox label="胜率" value={`${winRate}%`} color="var(--color-jade)" />
           <StatBox label="连签" value={`${user.signStreak}天`} color="var(--color-gold)" />
+        </div>
+
+        {/* Invite code */}
+        <div style={S.field}>
+          <span style={S.fieldLabel}>邀请码兑换</span>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <input
+              value={inviteInput}
+              onChange={(e) => setInviteInput(e.target.value.toUpperCase())}
+              placeholder="输入邀请码"
+              maxLength={16}
+              style={S.input}
+              onKeyDown={(e) => e.key === 'Enter' && handleRedeem()}
+            />
+            <button
+              className="btn-gold"
+              style={{ padding: '6px 14px', fontSize: 13 }}
+              onClick={handleRedeem}
+              disabled={!inviteInput.trim() || redeeming}
+            >
+              {redeeming ? '兑换中' : '兑换'}
+            </button>
+          </div>
+          {inviteMsg && (
+            <span style={{ fontSize: 12, fontWeight: 600, color: inviteMsg.ok ? 'var(--color-jade)' : '#E06A5A' }}>
+              {inviteMsg.text}
+            </span>
+          )}
         </div>
 
         {/* Logout */}

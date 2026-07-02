@@ -11,6 +11,7 @@ import { createAuthRouter } from './auth';
 import { createSignRouter } from './sign';
 import { createPublicConfigRouter } from './config';
 import { createLeaderboardRouter } from './leaderboard';
+import { createInviteRouter } from './invite';
 import { closeDb } from './db';
 import { startRoomCleanup, stopRoomCleanup, clearAllTimers } from './room-manager';
 
@@ -43,6 +44,7 @@ app.use('/api/auth', createAuthRouter());
 app.use('/api/sign', createSignRouter());
 app.use('/api/config', createPublicConfigRouter());
 app.use('/api/leaderboard', createLeaderboardRouter());
+app.use('/api/invite', createInviteRouter());
 
 // ---------------------------------------------------------------------------
 // HTTP + WebSocket server

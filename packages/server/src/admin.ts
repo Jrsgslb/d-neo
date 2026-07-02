@@ -10,6 +10,7 @@ import { getDb } from './db';
 import type { UserRow } from './db';
 import { getConfig, setConfig } from './config';
 import { getOnlineCount } from './ws-server';
+import { createInviteAdminRouter } from './invite';
 
 function adminId(req: Request): number {
   return (req as Request & { user: UserRow }).user.id;
@@ -18,6 +19,8 @@ function adminId(req: Request): number {
 export function createAdminRouter(): Router {
   const router = Router();
   router.use(requireAdmin());
+
+  router.use('/invites', createInviteAdminRouter());
 
   /**
    * GET /api/admin/config

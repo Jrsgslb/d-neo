@@ -4,6 +4,7 @@ import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
 import { upsertUser, getUserById, updateUserProfile, getLevelTitle, getNextLevelExp } from './db';
 import type { UserRow } from './db';
+import { redeemInvite } from './invite';
 
 const LINUXDO_AUTH_URL = 'https://connect.linux.do/oauth2/authorize';
 const LINUXDO_TOKEN_URL = 'https://connect.linux.do/oauth2/token';
@@ -31,15 +32,15 @@ export function isAdminUser(user: UserRow): boolean {
 }
 
 const MAX_PENDING_STATES = 1000;
-const pendingStates = new Map<string, number>();
+const pendingStates = new Map<string, { ts: number; invite: string | null }>();
 
-function generateState(): string {
+function generateState(invite: string | null = null): string {
   if (pendingStates.size >= MAX_PENDING_STATES) {
     const oldest = pendingStates.keys().next().value;
     if (oldest) pendingStates.delete(oldest);
   }
   const s = crypto.randomUUID();
-  pendingStates.set(s, Date.now());
+  pendingStates.set(s, { ts: Date.now(), invite });
   setTimeout(() => pendingStates.delete(s), 300000);
   return s;
 }
@@ -80,8 +81,14 @@ export function userToProfile(user: UserRow) {
 export function createAuthRouter(): Router {
   const router = Router();
 
-  router.get('/login', (_req, res) => {
-    const state = generateState();
+  router.get('/login', (req, res) => {
+    // 登录链接可携带邀请码（/api/auth/login?invite=XXXX），新用户注册后自动兑换
+    const rawInvite = req.query.invite;
+    const invite =
+      typeof rawInvite === 'string' && /^[A-Za-z0-9]{4,16}$/.test(rawInvite.trim())
+        ? rawInvite.trim().toUpperCase()
+        : null;
+    const state = generateState(invite);
     const params = new URLSearchParams({
       response_type: 'code',
       client_id: CLIENT_ID,
@@ -93,7 +100,8 @@ export function createAuthRouter(): Router {
 
   router.get('/callback', async (req, res) => {
     const { code, state } = req.query as { code?: string; state?: string };
-    if (!code || !state || !pendingStates.has(state)) {
+    const pending = state ? pendingStates.get(state) : undefined;
+    if (!code || !state || !pending) {
       res.status(400).send('Invalid OAuth callback');
       return;
     }
@@ -134,7 +142,18 @@ export function createAuthRouter(): Router {
         avatar_template: string; trust_level: number;
       };
 
+      const isNewUser = !getUserById(linuxDoUser.id);
       const user = upsertUser(linuxDoUser);
+
+      // 新用户经邀请链接注册：自动兑换邀请码（失败不阻断登录）
+      if (isNewUser && pending.invite) {
+        try {
+          redeemInvite(pending.invite, user.id);
+        } catch {
+          // 码无效/已用完等，忽略
+        }
+      }
+
       const token = signToken(user.id);
 
       res.redirect(`${FRONTEND_URL}/auth/success?token=${token}`);

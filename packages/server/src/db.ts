@@ -76,6 +76,29 @@ function initSchema(): void {
     CREATE INDEX IF NOT EXISTS idx_users_coins ON users(coins DESC);
     CREATE INDEX IF NOT EXISTS idx_users_games_won ON users(games_won DESC);
     CREATE INDEX IF NOT EXISTS idx_users_exp ON users(exp DESC);
+
+    CREATE TABLE IF NOT EXISTS invite_codes (
+      code          TEXT PRIMARY KEY,
+      created_by    INTEGER NOT NULL REFERENCES users(id),
+      max_uses      INTEGER NOT NULL DEFAULT 1,
+      used_count    INTEGER NOT NULL DEFAULT 0,
+      reward_coins  INTEGER NOT NULL DEFAULT 0,
+      reward_exp    INTEGER NOT NULL DEFAULT 0,
+      expires_at    TEXT,
+      status        TEXT NOT NULL DEFAULT 'active',
+      note          TEXT NOT NULL DEFAULT '',
+      created_at    TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS invite_redemptions (
+      id            INTEGER PRIMARY KEY AUTOINCREMENT,
+      code          TEXT NOT NULL REFERENCES invite_codes(code),
+      user_id       INTEGER NOT NULL REFERENCES users(id),
+      redeemed_at   TEXT NOT NULL DEFAULT (datetime('now')),
+      UNIQUE(code, user_id)
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_invite_redemptions_user ON invite_redemptions(user_id);
   `);
 }
 
