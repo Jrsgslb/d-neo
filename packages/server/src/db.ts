@@ -1,5 +1,6 @@
 import Database from 'better-sqlite3';
 import path from 'path';
+import fs from 'fs';
 
 const DB_PATH = process.env.DB_PATH || path.join(process.cwd(), 'data', 'ddz.db');
 
@@ -7,14 +8,16 @@ let db: Database.Database;
 
 export function getDb(): Database.Database {
   if (!db) {
-    const dir = path.dirname(DB_PATH);
-    const fs = require('fs');
-    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+    if (DB_PATH !== ':memory:') {
+      const dir = path.dirname(DB_PATH);
+      if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+    }
 
     db = new Database(DB_PATH);
     db.pragma('journal_mode = WAL');
     db.pragma('foreign_keys = ON');
     initSchema();
+    migrateSchema();
   }
   return db;
 }
@@ -27,6 +30,7 @@ function initSchema(): void {
       name          TEXT NOT NULL DEFAULT '',
       avatar_url    TEXT NOT NULL DEFAULT '',
       trust_level   INTEGER NOT NULL DEFAULT 0,
+      is_admin      INTEGER NOT NULL DEFAULT 0,
       gender        INTEGER NOT NULL DEFAULT 0,
       level         INTEGER NOT NULL DEFAULT 1,
       exp           INTEGER NOT NULL DEFAULT 0,
@@ -51,12 +55,21 @@ function initSchema(): void {
   `);
 }
 
+// 对已存在的旧库做增量迁移（CREATE TABLE IF NOT EXISTS 不会补新列）
+function migrateSchema(): void {
+  const cols = db.pragma('table_info(users)') as { name: string }[];
+  if (!cols.some((c) => c.name === 'is_admin')) {
+    db.exec('ALTER TABLE users ADD COLUMN is_admin INTEGER NOT NULL DEFAULT 0');
+  }
+}
+
 export interface UserRow {
   id: number;
   username: string;
   name: string;
   avatar_url: string;
   trust_level: number;
+  is_admin: number;
   gender: number;
   level: number;
   exp: number;

@@ -10,6 +10,7 @@ import { GamePhase, setReady } from '@ddz/shared';
 
 import { sendMessage, parseInboundMessage } from './protocol';
 import type { InboundMessage } from './protocol';
+import { verifyToken } from './auth';
 import {
   validateNickname, validateRoomCode, validateCardIds, validateBidValue,
   validateChatMessage, validateEmoteType, validateTargetIndex, validateBoolean,
@@ -432,11 +433,8 @@ export function createWSServer(httpServer: HttpServer): WebSocketServer {
     const token = url.searchParams.get('token');
     let userId: number | null = null;
     if (token) {
-      try {
-        const { verifyToken } = require('./auth');
-        const payload = verifyToken(token);
-        if (payload) userId = payload.userId;
-      } catch {}
+      const payload = verifyToken(token);
+      if (payload) userId = payload.userId;
     }
 
     const playerId = nanoid(12);

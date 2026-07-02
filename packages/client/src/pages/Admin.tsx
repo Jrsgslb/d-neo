@@ -3,6 +3,7 @@
 // ---------------------------------------------------------------------------
 
 import { useState, useEffect, useCallback } from 'react';
+import { useUserStore } from '../store/user-store';
 
 interface AdminSwitches {
   publicMatching: boolean;
@@ -21,12 +22,15 @@ export default function Admin() {
   });
   const [stats, setStats] = useState<ServerStats | null>(null);
   const [loading, setLoading] = useState(true);
+  const token = useUserStore((s) => s.token);
 
   // Fetch initial data
   useEffect(() => {
+    if (!token) { setLoading(false); return; }
+    const authHeaders = { Authorization: `Bearer ${token}` };
     Promise.all([
-      fetch('/api/admin/switches').then((r) => r.json()),
-      fetch('/api/admin/stats').then((r) => r.json()),
+      fetch('/api/admin/switches', { headers: authHeaders }).then((r) => r.json()),
+      fetch('/api/admin/stats', { headers: authHeaders }).then((r) => r.json()),
     ])
       .then(([switchesRes, statsRes]) => {
         if (switchesRes.success) setSwitches(switchesRes.data);
@@ -36,17 +40,18 @@ export default function Admin() {
         // Silently fail
       })
       .finally(() => setLoading(false));
-  }, []);
+  }, [token]);
 
   const handleToggle = useCallback(
     async (key: keyof AdminSwitches) => {
+      if (!token) return;
       const newValue = !switches[key];
       const update = { [key]: newValue };
 
       try {
         const res = await fetch('/api/admin/switches', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
           body: JSON.stringify(update),
         });
         const data = await res.json();
@@ -57,7 +62,7 @@ export default function Admin() {
         // Revert optimistic update if needed
       }
     },
-    [switches],
+    [switches, token],
   );
 
   if (loading) {

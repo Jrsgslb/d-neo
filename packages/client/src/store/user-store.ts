@@ -6,6 +6,7 @@ export interface UserProfile {
   name: string;
   avatarUrl: string;
   trustLevel: number;
+  isAdmin: boolean;
   gender: number;
   level: number;
   levelTitle: string;

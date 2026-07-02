@@ -4,7 +4,7 @@
 
 import { Router } from 'express';
 import { getRoomCount } from './room-manager';
-import { requireAuth } from './auth';
+import { requireAdmin } from './auth';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -30,7 +30,7 @@ let switches: AdminSwitches = {
 
 export function createAdminRouter(): Router {
   const router = Router();
-  router.use(requireAuth(3));
+  router.use(requireAdmin());
 
   /**
    * GET /api/admin/switches

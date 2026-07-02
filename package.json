@@ -5,7 +5,7 @@
     "dev:server": "pnpm --filter @ddz/server dev",
     "dev:client": "pnpm --filter @ddz/client dev",
     "dev": "pnpm run dev:server & pnpm run dev:client",
-    "build": "pnpm --filter @ddz/shared build && pnpm --filter @ddz/server build && pnpm --filter @ddz/client build",
+    "build": "pnpm --filter @ddz/server build && pnpm --filter @ddz/client build",
     "test": "pnpm --filter @ddz/shared test"
   },
   "pnpm": {

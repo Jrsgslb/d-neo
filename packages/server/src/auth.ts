@@ -15,6 +15,21 @@ const JWT_SECRET = process.env.JWT_SECRET || 'ddz-dev-secret-change-in-productio
 const CALLBACK_URL = process.env.AUTH_CALLBACK_URL || 'http://localhost:3001/api/auth/callback';
 const FRONTEND_URL = process.env.FRONTEND_URL || 'http://localhost:5173';
 
+// 显式管理员白名单（逗号分隔的用户 ID）。一旦设置，trust_level 不再自动授予管理权。
+const ADMIN_USER_IDS = new Set(
+  (process.env.ADMIN_USER_IDS || '')
+    .split(',')
+    .map((s) => parseInt(s.trim(), 10))
+    .filter((n) => Number.isInteger(n)),
+);
+
+export function isAdminUser(user: UserRow): boolean {
+  if (user.is_admin === 1) return true;
+  if (ADMIN_USER_IDS.size > 0) return ADMIN_USER_IDS.has(user.id);
+  // 未配置白名单时保留旧行为：论坛信任等级 >= 3 即视为管理员（仅建议用于开发环境）
+  return user.trust_level >= 3;
+}
+
 const MAX_PENDING_STATES = 1000;
 const pendingStates = new Map<string, number>();
 
@@ -48,6 +63,7 @@ export function userToProfile(user: UserRow) {
     name: user.name,
     avatarUrl: user.avatar_url,
     trustLevel: user.trust_level,
+    isAdmin: isAdminUser(user),
     gender: user.gender,
     level: user.level,
     levelTitle: getLevelTitle(user.level),
@@ -188,6 +204,29 @@ export function requireAuth(minTrustLevel = 0) {
     }
     const user = getUserById(payload.userId);
     if (!user || user.trust_level < minTrustLevel) {
+      res.status(403).json({ error: 'Forbidden' });
+      return;
+    }
+    (req as Request & { user: UserRow }).user = user;
+    next();
+  };
+}
+
+// Middleware: require JWT + admin identity (explicit whitelist / is_admin / trust fallback)
+export function requireAdmin() {
+  return (req: Request, res: Response, next: NextFunction): void => {
+    const authHeader = req.headers.authorization;
+    if (!authHeader?.startsWith('Bearer ')) {
+      res.status(401).json({ error: 'Unauthorized' });
+      return;
+    }
+    const payload = verifyToken(authHeader.slice(7));
+    if (!payload) {
+      res.status(401).json({ error: 'Invalid token' });
+      return;
+    }
+    const user = getUserById(payload.userId);
+    if (!user || !isAdminUser(user)) {
       res.status(403).json({ error: 'Forbidden' });
       return;
     }

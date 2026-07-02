@@ -29,12 +29,23 @@ export default function App() {
         <Route path="/room/:roomCode" element={<Room />} />
         <Route path="/game/:roomCode" element={<Game />} />
         <Route path="/join/:roomCode" element={<JoinRedirect />} />
-        <Route path="/admin" element={<Admin />} />
+        <Route path="/admin" element={<AdminGuard><Admin /></AdminGuard>} />
         <Route path="/profile" element={<Profile />} />
         <Route path="/auth/success" element={<AuthSuccess />} />
       </Routes>
     </>
   );
+}
+
+// 管理员路由守卫：未登录直接回大厅；已登录但资料未加载完先等待，非管理员回大厅
+function AdminGuard({ children }: { children: React.ReactNode }) {
+  const token = useUserStore((s) => s.token);
+  const user = useUserStore((s) => s.user);
+
+  if (!token) return <Navigate to="/" replace />;
+  if (!user) return null;
+  if (!user.isAdmin) return <Navigate to="/" replace />;
+  return <>{children}</>;
 }
 
 function JoinRedirect() {
