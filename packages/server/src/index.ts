@@ -57,7 +57,7 @@ startRoomCleanup();
 
 httpServer.listen(PORT, HOST, () => {
   console.log(`[DDZ Server] HTTP + WebSocket server listening on ${HOST}:${PORT}`);
-  console.log(`[DDZ Server] Admin API: http://${HOST}:${PORT}/api/admin/switches`);
+  console.log(`[DDZ Server] Admin API: http://${HOST}:${PORT}/api/admin/config`);
   console.log(`[DDZ Server] Health:    http://${HOST}:${PORT}/api/health`);
   console.log(`[DDZ Server] WebSocket: ws://${HOST}:${PORT}`);
 });

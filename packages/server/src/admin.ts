@@ -49,34 +49,6 @@ export function createAdminRouter(): Router {
   });
 
   /**
-   * GET /api/admin/switches
-   * 兼容旧管理页的开关接口（由配置中心派生）。
-   */
-  router.get('/switches', (_req, res) => {
-    const { publicMatching, thirdPartyLogin } = getConfig();
-    res.json({ success: true, data: { publicMatching, thirdPartyLogin } });
-  });
-
-  /**
-   * POST /api/admin/switches
-   * 兼容旧管理页的开关更新（写入配置中心）。
-   */
-  router.post('/switches', (req, res) => {
-    const body = req.body as { publicMatching?: unknown; thirdPartyLogin?: unknown };
-    const partial: Record<string, unknown> = {};
-    if (typeof body.publicMatching === 'boolean') partial.publicMatching = body.publicMatching;
-    if (typeof body.thirdPartyLogin === 'boolean') partial.thirdPartyLogin = body.thirdPartyLogin;
-
-    const result = setConfig(partial, adminId(req));
-    if (result.errors.length > 0) {
-      res.status(400).json({ success: false, errors: result.errors });
-      return;
-    }
-    const { publicMatching, thirdPartyLogin } = result.config!;
-    res.json({ success: true, data: { publicMatching, thirdPartyLogin } });
-  });
-
-  /**
    * GET /api/admin/stats
    * 服务器运行状态。
    */

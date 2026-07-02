@@ -172,6 +172,11 @@ export default function Lobby() {
                 <span>连签: {user.signStreak}天</span>
               </div>
             </div>
+            {user.isAdmin && (
+              <button onClick={() => navigate('/admin')} style={S.profileBtn}>
+                管理
+              </button>
+            )}
             <button
               onClick={() => navigate('/profile')}
               style={S.profileBtn}
