@@ -5,6 +5,7 @@ import Room from './pages/Room';
 import Game from './pages/Game';
 import Admin from './pages/Admin';
 import Profile from './pages/Profile';
+import Leaderboard from './pages/Leaderboard';
 import AuthSuccess from './pages/AuthSuccess';
 import IntroOverlay from './components/IntroOverlay';
 import { useUserStore } from './store/user-store';
@@ -31,6 +32,7 @@ export default function App() {
         <Route path="/join/:roomCode" element={<JoinRedirect />} />
         <Route path="/admin" element={<AdminGuard><Admin /></AdminGuard>} />
         <Route path="/profile" element={<Profile />} />
+        <Route path="/leaderboard" element={<Leaderboard />} />
         <Route path="/auth/success" element={<AuthSuccess />} />
       </Routes>
     </>

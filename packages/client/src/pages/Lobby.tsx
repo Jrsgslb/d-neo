@@ -259,6 +259,12 @@ export default function Lobby() {
               </button>
             </div>
           )}
+
+          {config.leaderboardEnabled && (
+            <button onClick={() => navigate('/leaderboard')} style={S.leaderboardLink}>
+              🏆 排行榜
+            </button>
+          )}
         </div>
 
         {/* Login / guest toggle */}
@@ -406,6 +412,12 @@ const S: Record<string, React.CSSProperties> = {
     fontSize: 18, fontWeight: 800, textAlign: 'center',
     backgroundColor: 'rgba(0,0,0,0.4)', color: '#FFD96B',
     letterSpacing: 6, outline: 'none', fontFamily: 'monospace',
+  },
+  leaderboardLink: {
+    alignSelf: 'center', padding: '7px 22px', fontSize: 13, fontWeight: 700,
+    background: 'rgba(0,0,0,0.35)', border: '1px solid rgba(200,155,60,0.35)',
+    borderRadius: 'var(--radius-pill)', color: 'var(--color-gold)',
+    cursor: 'pointer', letterSpacing: 2,
   },
   loginBtn: {
     padding: '10px 24px', fontSize: 14, fontWeight: 700,

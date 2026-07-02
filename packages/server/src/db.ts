@@ -59,6 +59,23 @@ function initSchema(): void {
       updated_at    TEXT NOT NULL DEFAULT (datetime('now')),
       updated_by    INTEGER
     );
+
+    -- 排行榜周期基线：每个周期开始时对全体用户做一次快照，
+    -- 周期榜 = 当前值 - 基线值；历史周期的基线即归档
+    CREATE TABLE IF NOT EXISTS leaderboard_baseline (
+      period_key    TEXT NOT NULL,
+      user_id       INTEGER NOT NULL REFERENCES users(id),
+      coins         INTEGER NOT NULL,
+      exp           INTEGER NOT NULL,
+      games_played  INTEGER NOT NULL,
+      games_won     INTEGER NOT NULL,
+      created_at    TEXT NOT NULL DEFAULT (datetime('now')),
+      PRIMARY KEY (period_key, user_id)
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_users_coins ON users(coins DESC);
+    CREATE INDEX IF NOT EXISTS idx_users_games_won ON users(games_won DESC);
+    CREATE INDEX IF NOT EXISTS idx_users_exp ON users(exp DESC);
   `);
 }
 
