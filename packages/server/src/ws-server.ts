@@ -11,6 +11,7 @@ import { GamePhase, setReady } from '@ddz/shared';
 import { sendMessage, parseInboundMessage } from './protocol';
 import type { InboundMessage } from './protocol';
 import { verifyToken } from './auth';
+import { getConfig } from './config';
 import {
   validateNickname, validateRoomCode, validateCardIds, validateBidValue,
   validateChatMessage, validateEmoteType, validateTargetIndex, validateBoolean,
@@ -99,11 +100,22 @@ function broadcastGameState(room: Room): void {
 // Message handlers
 // ---------------------------------------------------------------------------
 
+const CREATE_FAIL_MESSAGES: Record<string, string> = {
+  max_rooms: '服务器房间已满，请稍后再试',
+  user_room_limit: '你同时创建的房间数已达上限',
+};
+
 function handleCreate(ws: WebSocket, playerId: string, nickname: string): void {
   // Remove from any existing room
   cleanupPlayerFromRoom(playerId);
 
-  const room = createRoom(playerId, nickname);
+  const result = createRoom(playerId, nickname, getPlayerUserId(playerId));
+  if (!result.ok) {
+    sendMessage(ws, { type: 'error', message: CREATE_FAIL_MESSAGES[result.reason] });
+    return;
+  }
+
+  const room = result.room;
   playerToRoom.set(playerId, room.code);
 
   // Send room code and initial state
@@ -212,6 +224,11 @@ function handleTrustMsg(playerId: string, enabled: boolean): void {
 }
 
 function handleMatch(ws: WebSocket, playerId: string, nickname: string): void {
+  if (!getConfig().publicMatching) {
+    sendMessage(ws, { type: 'error', message: '公共匹配已关闭，请创建房间或凭房间号加入' });
+    return;
+  }
+
   cleanupPlayerFromRoom(playerId);
 
   const available = findAvailableRoom();
@@ -418,6 +435,12 @@ export function createWSServer(httpServer: HttpServer): WebSocketServer {
   wss.on('close', () => clearInterval(heartbeatInterval));
 
   wss.on('connection', (ws: WebSocket, req) => {
+    // 全服在线连接数上限（可在管理后台配置）
+    if (wss.clients.size > getConfig().maxOnlinePlayers) {
+      ws.close(1013, 'Server at capacity');
+      return;
+    }
+
     // Per-IP connection limit
     const ip = req.socket.remoteAddress || 'unknown';
     const count = ipConnections.get(ip) || 0;

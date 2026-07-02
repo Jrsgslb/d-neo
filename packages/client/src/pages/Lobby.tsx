@@ -9,6 +9,7 @@ import type { ExtendedServerMessage, ServerRoomCreated } from '../lib/ws-client'
 import { switchBGM } from '../lib/sound';
 import { useRoomStore } from '../store/room-store';
 import { useUserStore } from '../store/user-store';
+import { useConfigStore } from '../store/config-store';
 import CgVideo from '../components/CgVideo';
 
 const DEFAULT_NICKNAMES = [
@@ -29,6 +30,8 @@ export default function Lobby() {
   const user = useUserStore((s) => s.user);
   const isLoggedIn = useUserStore((s) => s.isLoggedIn);
   const signIn = useUserStore((s) => s.signIn);
+  const config = useConfigStore((s) => s.config);
+  const fetchConfig = useConfigStore((s) => s.fetchConfig);
 
   const [nick, setNick] = useState(() => {
     const saved = localStorage.getItem('ddz-nickname');
@@ -38,6 +41,9 @@ export default function Lobby() {
   const [isConnecting, setIsConnecting] = useState(false);
   const [showJoin, setShowJoin] = useState(false);
   const [signResult, setSignResult] = useState<{ coins: number; streak: number } | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  useEffect(() => { fetchConfig(); }, [fetchConfig]);
 
   // Sync nickname from user profile
   useEffect(() => {
@@ -74,6 +80,10 @@ export default function Lobby() {
         setRoomCode(roomMsg.roomCode);
         if (ws.playerId) setMyPlayerId(ws.playerId);
         navigate(`/room/${roomMsg.roomCode}`);
+      } else if (msg.type === 'error') {
+        unsub();
+        setErrorMsg(msg.message);
+        setTimeout(() => setErrorMsg(null), 3000);
       }
     });
     ws.send({ type: action, nickname: nick.trim() });
@@ -195,6 +205,11 @@ export default function Lobby() {
           </div>
         )}
 
+        {/* Server error popup */}
+        {errorMsg && (
+          <div style={S.errorPopup}>{errorMsg}</div>
+        )}
+
         {/* Nickname */}
         <div style={S.nickBadge}>
           <input
@@ -212,10 +227,10 @@ export default function Lobby() {
           <button
             className="btn-primary"
             onClick={handleMatch}
-            disabled={!nick.trim() || isConnecting}
+            disabled={!nick.trim() || isConnecting || !config.publicMatching}
             style={S.btnMain}
           >
-            {isConnecting ? '匹配中...' : '快速匹配'}
+            {!config.publicMatching ? '匹配已关闭' : isConnecting ? '匹配中...' : '快速匹配'}
           </button>
 
           <div style={S.btnRow}>
@@ -357,6 +372,12 @@ const S: Record<string, React.CSSProperties> = {
   signPopup: {
     padding: '8px 16px', fontSize: 13, fontWeight: 700,
     background: 'rgba(200,155,60,0.9)', color: 'var(--color-table-dark)',
+    borderRadius: 'var(--radius-pill)',
+    animation: 'sign-pop 0.3s ease-out',
+  },
+  errorPopup: {
+    padding: '8px 16px', fontSize: 13, fontWeight: 700,
+    background: 'rgba(180,60,50,0.92)', color: '#fff',
     borderRadius: 'var(--radius-pill)',
     animation: 'sign-pop 0.3s ease-out',
   },

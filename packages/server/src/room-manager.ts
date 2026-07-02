@@ -5,6 +5,7 @@
 import { nanoid } from 'nanoid';
 import type { GameState } from '@ddz/shared';
 import { createInitialState, addPlayer, GamePhase } from '@ddz/shared';
+import { getConfig } from './config';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -23,9 +24,17 @@ export interface Room {
   gameState: GameState;
   createdAt: number;
   lastActivity: number;
+  /** 房主的登录用户 ID（游客为 null），用于单用户建房数限制 */
+  hostUserId: number | null;
   /** Timers keyed by purpose (e.g. 'turn', 'ai-delay') */
   timers: Map<string, ReturnType<typeof setTimeout>>;
 }
+
+export type CreateRoomFailReason = 'max_rooms' | 'user_room_limit';
+
+export type CreateRoomResult =
+  | { ok: true; room: Room }
+  | { ok: false; reason: CreateRoomFailReason };
 
 // ---------------------------------------------------------------------------
 // Storage
@@ -61,8 +70,29 @@ function generateRoomCode(): string {
 
 /**
  * Create a new room with the given host player.
+ * 受配置中心约束：全服最大房间数、单用户同时建房数。
  */
-export function createRoom(hostId: string, nickname: string): Room {
+export function createRoom(
+  hostId: string,
+  nickname: string,
+  hostUserId: number | null = null,
+): CreateRoomResult {
+  const config = getConfig();
+
+  if (rooms.size >= config.maxRooms) {
+    return { ok: false, reason: 'max_rooms' };
+  }
+
+  if (hostUserId !== null) {
+    let owned = 0;
+    for (const r of rooms.values()) {
+      if (r.hostUserId === hostUserId) owned++;
+    }
+    if (owned >= config.maxRoomsPerUser) {
+      return { ok: false, reason: 'user_room_limit' };
+    }
+  }
+
   const code = generateRoomCode();
   const gameState = addPlayer(createInitialState(), hostId, nickname, false);
 
@@ -72,11 +102,12 @@ export function createRoom(hostId: string, nickname: string): Room {
     gameState,
     createdAt: Date.now(),
     lastActivity: Date.now(),
+    hostUserId,
     timers: new Map(),
   };
 
   rooms.set(code, room);
-  return room;
+  return { ok: true, room };
 }
 
 /**
