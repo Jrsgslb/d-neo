@@ -6,7 +6,7 @@
     "dev:client": "pnpm --filter @ddz/client dev",
     "dev": "pnpm run dev:server & pnpm run dev:client",
     "build": "pnpm --filter @ddz/server build && pnpm --filter @ddz/client build",
-    "test": "pnpm --filter @ddz/shared test"
+    "test": "pnpm --filter @ddz/shared test && pnpm --filter @ddz/server test"
   },
   "pnpm": {
     "onlyBuiltDependencies": [

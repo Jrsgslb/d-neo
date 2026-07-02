@@ -2,16 +2,9 @@
 // Entry point: Express + WebSocket server for DDZ multiplayer card game
 // ---------------------------------------------------------------------------
 
-import express from 'express';
-import cors from 'cors';
 import { createServer } from 'http';
 import { createWSServer } from './ws-server';
-import { createAdminRouter } from './admin';
-import { createAuthRouter } from './auth';
-import { createSignRouter } from './sign';
-import { createPublicConfigRouter } from './config';
-import { createLeaderboardRouter } from './leaderboard';
-import { createInviteRouter } from './invite';
+import { createApp } from './app';
 import { closeDb } from './db';
 import { startRoomCleanup, stopRoomCleanup, clearAllTimers } from './room-manager';
 
@@ -26,25 +19,7 @@ const HOST = process.env.HOST ?? '0.0.0.0';
 // Express app
 // ---------------------------------------------------------------------------
 
-const app = express();
-
-// Middleware
-const ALLOWED_ORIGIN = process.env.FRONTEND_URL || 'http://localhost:5173';
-app.use(cors({ origin: ALLOWED_ORIGIN, credentials: true }));
-app.use(express.json({ limit: '16kb' }));
-
-// Health check
-app.get('/api/health', (_req, res) => {
-  res.json({ status: 'ok', timestamp: Date.now() });
-});
-
-// Routes
-app.use('/api/admin', createAdminRouter());
-app.use('/api/auth', createAuthRouter());
-app.use('/api/sign', createSignRouter());
-app.use('/api/config', createPublicConfigRouter());
-app.use('/api/leaderboard', createLeaderboardRouter());
-app.use('/api/invite', createInviteRouter());
+const app = createApp();
 
 // ---------------------------------------------------------------------------
 // HTTP + WebSocket server
